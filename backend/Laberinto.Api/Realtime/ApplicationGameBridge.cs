@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Laberinto.Application.Gameplay;
 using Laberinto.Domain.Game;
+using Laberinto.Domain.Rules;
 
 namespace Laberinto.Api.Realtime;
 
@@ -65,6 +66,10 @@ public sealed class ApplicationGameBridge : IGameBridge
             }
 
             return Task.FromResult(result);
+        }
+        catch (InvalidMoveException exception)
+        {
+            return Task.FromResult(new BridgeResult([RealtimeErrorEnvelopeFactory.CreateActionRejected(exception.Message)]));
         }
         catch (InvalidOperationException exception)
         {

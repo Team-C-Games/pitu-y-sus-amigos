@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { GameFacade } from '../../../../core/facade';
 
@@ -15,6 +15,25 @@ export class HomePageComponent {
 
   protected readonly playerName = signal('');
   protected readonly action = signal<HomeAction>('create');
+
+  protected readonly isReady = computed(() => this.facade.initialized());
+
+  protected readonly hasActiveGame = computed(() => this.facade.phase() !== 'home');
+  protected readonly isLobbyFull = computed(
+    () => this.facade.phase() === 'lobby' && this.facade.playerCount() >= this.facade.maxPlayers
+  );
+
+  protected readonly canCreate = computed(() => !this.hasActiveGame());
+  protected readonly canJoin = computed(() => this.facade.phase() === 'lobby' && !this.isLobbyFull());
+  protected readonly canSpectate = computed(() => this.hasActiveGame());
+
+  protected readonly availableActions = computed<readonly HomeAction[]>(() => {
+    const actions: HomeAction[] = [];
+    if (this.canCreate()) actions.push('create');
+    if (this.canJoin()) actions.push('join');
+    if (this.canSpectate()) actions.push('spectate');
+    return actions;
+  });
 
   protected readonly needsName = computed(() => this.action() !== 'spectate');
 
@@ -41,12 +60,23 @@ export class HomePageComponent {
     }
   });
 
+  constructor() {
+    effect(() => {
+      const available = this.availableActions();
+      if (available.length > 0 && !available.includes(this.action())) {
+        this.action.set(available[0]);
+      }
+    });
+  }
+
   protected onNameInput(event: Event): void {
     this.playerName.set((event.target as HTMLInputElement).value);
   }
 
   protected selectAction(action: HomeAction): void {
-    this.action.set(action);
+    if (this.availableActions().includes(action)) {
+      this.action.set(action);
+    }
   }
 
   protected async submit(): Promise<void> {

@@ -9,12 +9,14 @@ public static class MovementRules
         BoardDefinition board,
         Position from,
         Position startingCorner,
+        ISet<Position> visitedThisTurn,
         IReadOnlyList<Direction> path,
         out Position finalPosition)
     {
         ArgumentNullException.ThrowIfNull(board);
         ArgumentNullException.ThrowIfNull(from);
         ArgumentNullException.ThrowIfNull(startingCorner);
+        ArgumentNullException.ThrowIfNull(visitedThisTurn);
         ArgumentNullException.ThrowIfNull(path);
 
         if (!BoardDefinition.IsInside(from))
@@ -29,7 +31,7 @@ public static class MovementRules
                 "Starting corner must be inside the board.");
         }
 
-        var visited = new HashSet<Position> { from };
+        var visited = new HashSet<Position>(visitedThisTurn) { from };
         var current = from;
 
         foreach (var direction in path)
@@ -45,6 +47,7 @@ public static class MovementRules
             if (board.IsBlocking(current, next))
             {
                 finalPosition = startingCorner;
+                CommitVisited(visitedThisTurn, [startingCorner]);
                 return MoveResult.BlockedByWall;
             }
 
@@ -53,7 +56,17 @@ public static class MovementRules
         }
 
         finalPosition = current;
+        CommitVisited(visitedThisTurn, visited);
         return MoveResult.Success;
+    }
+
+    private static void CommitVisited(ISet<Position> target, IEnumerable<Position> source)
+    {
+        target.Clear();
+        foreach (var position in source)
+        {
+            target.Add(position);
+        }
     }
 
     private static Position GetNextPosition(Position from, Direction direction)

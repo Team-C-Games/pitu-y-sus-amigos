@@ -45,6 +45,7 @@ const SESSION_PLAYER_KEY = 'laberinto.player-id';
 export class GameFacade {
   private readonly hub = inject(GameHubService);
   private readonly stateSignal = signal<HubState>(emptyState());
+  private readonly initializedSignal = signal(false);
   private readonly modeSignal = signal<PlayerMode>('player');
   private readonly playerIdSignal = signal<string | null>(sessionStorage.getItem(SESSION_PLAYER_KEY));
   private readonly connectionSignal = signal<ConnectionStatus>('disconnected');
@@ -67,6 +68,7 @@ export class GameFacade {
   readonly minPlayers = MIN_PLAYERS;
   readonly maxPlayers = MAX_PLAYERS;
 
+  readonly initialized = this.initializedSignal.asReadonly();
   readonly phase = computed<GamePhase>(() => phaseFor(this.stateSignal().status));
   readonly mode = this.modeSignal.asReadonly();
   readonly connectionStatus = this.connectionSignal.asReadonly();
@@ -228,10 +230,6 @@ export class GameFacade {
       const rejection = result.envelopes.find(
         (envelope) => envelope.type === 'action-rejected' || envelope.type === 'internal-error'
       );
-      if (rejection && hasString(rejection.payload, 'message')) {
-        this.notify('error', rejection.payload['message']);
-        return false;
-      }
       return !rejection;
     } catch (error) {
       this.notify('error', error instanceof Error ? error.message : 'No fue posible comunicarse con la partida.');
@@ -254,6 +252,7 @@ export class GameFacade {
   private consume(type: string, payload: unknown): void {
     if (type === 'game-state' && isHubState(payload)) {
       this.stateSignal.set(payload);
+      this.initializedSignal.set(true);
       if (payload.status === 'finished') this.selectedTileSignal.set(undefined);
       return;
     }

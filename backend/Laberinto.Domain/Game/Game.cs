@@ -97,6 +97,7 @@ public sealed class Game
         _symbolBag = new SymbolBag(Board, _random);
         ActiveSymbol = _symbolBag.Draw();
         Status = GameStatus.InProgress;
+        FindPlayer(Turn.CurrentPlayerId).BeginTurn();
         ResolveActiveSymbol();
     }
 
@@ -119,7 +120,13 @@ public sealed class Game
         }
 
         var player = FindPlayer(playerId);
-        var result = MovementRules.ExecutePath(Board, player.Position, player.StartingPosition, path, out var finalPosition);
+        var result = MovementRules.ExecutePath(
+                Board,
+                player.Position,
+                player.StartingPosition,
+                player.VisitedThisTurn,
+                path,
+                out var finalPosition);
         if (result == MoveResult.BlockedByWall)
         {
             LastHitWall = FindWall(player.Position, path);
@@ -203,6 +210,7 @@ public sealed class Game
         if (Status == GameStatus.InProgress)
         {
             Turn!.NextTurn();
+            FindPlayer(Turn.CurrentPlayerId).BeginTurn();
         }
     }
 

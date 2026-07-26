@@ -21,16 +21,6 @@
   box-shadow: var(--shadow-panel);
 }
 
-.overlay__spinner {
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  border: 3px solid var(--line-soft);
-  border-top-color: var(--accent-cyan);
-  border-right-color: var(--accent-violet);
-  animation: spin 900ms linear infinite;
-}
-
 .overlay__message {
   color: var(--text-secondary);
   font-size: 0.95rem;
