@@ -330,6 +330,16 @@ button {
   white-space: nowrap;
 }
 
+.overlay__spinner {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 3px solid var(--line-soft);
+  border-top-color: var(--accent-cyan);
+  border-right-color: var(--accent-violet);
+  animation: spin 900ms linear infinite;
+}
+
 /* ── Animaciones compartidas ── */
 @keyframes page-enter {
   from { opacity: 0; transform: translateY(10px); }

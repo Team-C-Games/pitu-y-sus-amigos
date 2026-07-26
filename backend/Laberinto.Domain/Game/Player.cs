@@ -12,6 +12,7 @@ public sealed class Player
     public int Points { get; private set; }
     public bool IsReady { get; private set; }
     internal long ArrivalOrder { get; private set; }
+    public HashSet<Position> VisitedThisTurn { get; private set; }
 
     public Player(Guid id, string name, PlayerColor? color, Position startingPosition)
     {
@@ -40,6 +41,7 @@ public sealed class Player
         Color = color;
         StartingPosition = startingPosition;
         Position = startingPosition;
+        VisitedThisTurn = new HashSet<Position> { Position };
     }
 
     public void MoveTo(Position newPosition)
@@ -59,6 +61,12 @@ public sealed class Player
     public void ResetToStart()
     {
         Position = StartingPosition;
+        VisitedThisTurn = new HashSet<Position> { StartingPosition };
+    }
+
+    public void BeginTurn()
+    {
+        VisitedThisTurn = new HashSet<Position> { Position };
     }
 
     public void ChooseColor(PlayerColor color)
