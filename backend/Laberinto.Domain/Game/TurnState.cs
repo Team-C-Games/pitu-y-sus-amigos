@@ -2,7 +2,7 @@ namespace Laberinto.Domain.Game;
 
 public sealed class TurnState
 {
-    private readonly IReadOnlyList<Guid> _playerOrder;
+    private readonly List<Guid> _playerOrder;
     private int _currentPlayerIndex;
 
     public TurnPhase CurrentPhase { get; private set; }
@@ -27,7 +27,7 @@ public sealed class TurnState
                 nameof(playerOrder));
         }
 
-        _playerOrder = Array.AsReadOnly(configuredOrder);
+        _playerOrder = configuredOrder.ToList();
         _currentPlayerIndex = 0;
         CurrentPhase = TurnPhase.WaitingForRoll;
     }
@@ -53,5 +53,37 @@ public sealed class TurnState
     {
         _currentPlayerIndex = (_currentPlayerIndex + 1) % _playerOrder.Count;
         CurrentPhase = TurnPhase.WaitingForRoll;
+    }
+
+    public bool RemovePlayer(Guid playerId)
+    {
+        var index = _playerOrder.IndexOf(playerId);
+        if (index < 0)
+        {
+            return false;
+        }
+
+        var wasCurrentPlayer = index == _currentPlayerIndex;
+        _playerOrder.RemoveAt(index);
+
+        if (_playerOrder.Count == 0)
+        {
+            _currentPlayerIndex = 0;
+            return wasCurrentPlayer;
+        }
+
+        if (index < _currentPlayerIndex)
+        {
+            _currentPlayerIndex--;
+        }
+
+        _currentPlayerIndex %= _playerOrder.Count;
+
+        if (wasCurrentPlayer)
+        {
+            CurrentPhase = TurnPhase.WaitingForRoll;
+        }
+
+        return wasCurrentPlayer;
     }
 }

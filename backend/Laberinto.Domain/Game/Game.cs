@@ -10,6 +10,7 @@ public sealed class Game
 
     private readonly List<Player> _players = [];
     private readonly Random _random;
+    private readonly HashSet<MagicSymbol> _collectedSymbols = [];
     private SymbolBag? _symbolBag;
     private long _arrivalSequence;
 
@@ -28,6 +29,7 @@ public sealed class Game
     public int RemainingSteps { get; private set; }
     public Guid? WinnerPlayerId { get; private set; }
     public Wall? LastHitWall { get; private set; }
+    public IReadOnlyCollection<MagicSymbol> CollectedSymbols => _collectedSymbols;
 
     public Player AddPlayer(Guid playerId, string name)
     {
@@ -171,6 +173,22 @@ public sealed class Game
         }
 
         _players.Remove(player);
+
+        if (Status == GameStatus.InProgress && Turn is not null)
+        {
+            var wasCurrentPlayer = Turn.RemovePlayer(playerId);
+
+            if (_players.Count < 2)
+            {
+                Status = GameStatus.Finished;
+                WinnerPlayerId = _players.Count == 1 ? _players[0].Id : null;
+            }
+            else if (wasCurrentPlayer)
+            {
+                RemainingSteps = 0;
+            }
+        }
+
         return _players.Count == 0;
     }
 
@@ -192,6 +210,8 @@ public sealed class Game
 
             collector.AddPoint();
             collected = true;
+            _collectedSymbols.Add(ActiveSymbol.Value);
+            
             if (collector.Points >= WinningPoints)
             {
                 WinnerPlayerId = collector.Id;

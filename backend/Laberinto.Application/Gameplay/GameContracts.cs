@@ -194,9 +194,10 @@ public sealed class GameApplicationService
             }
 
             var remaining = session.Connections.Count == 0 || session.Game.Players.Count == 0;
+            var finished = !remaining && session.Game.Status == GameStatus.Finished;
             return new RepositoryOperation<GameActionResult>(
                 remaining ? null : session,
-                new GameActionResult(CreateState(remaining ? null : session.Game), null, false));
+                new GameActionResult(CreateState(remaining ? null : session.Game), null, finished));
         });
     }
 
@@ -274,7 +275,9 @@ public sealed class GameApplicationService
             player.IsReady,
             player.Id == current)).ToArray();
         var walls = game.Board.Walls.Select(ToWall).ToArray();
-        var symbols = game.Board.SymbolPositions.ToDictionary(
+        var symbols = game.Board.SymbolPositions
+            .Where(pair => !game.CollectedSymbols.Contains(pair.Key))
+            .ToDictionary(
             pair => pair.Key.ToString(),
             pair => new PositionDto(pair.Value.Row, pair.Value.Column));
         return new GameStateDto(

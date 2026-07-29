@@ -68,6 +68,19 @@ public class GameTests
         Assert.Throws<InvalidOperationException>(() => game.EndTurn(nonCurrentPlayerId));
     }
 
+    [Fact]
+    public void Leaving_mid_game_passes_the_turn_to_the_next_player_instead_of_freezing_it()
+    {
+        var game = ReadyTwoPlayerGame();
+        game.Start();
+        var currentPlayerId = game.Turn!.CurrentPlayerId;
+
+        game.RemovePlayer(currentPlayerId);
+
+        Assert.NotEqual(currentPlayerId, game.Turn!.CurrentPlayerId);
+        Assert.Equal(TurnPhase.WaitingForRoll, game.Turn.CurrentPhase);
+    }
+
     private static Game ReadyTwoPlayerGame()
     {
         var game = new Game(new Random(42));
